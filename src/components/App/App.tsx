@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import {
   useQuery,
-  useMutation,
-  useQueryClient,
   keepPreviousData,
 } from '@tanstack/react-query';
 import { useDebouncedCallback } from 'use-debounce';
@@ -13,7 +11,6 @@ import Modal from '../Modal/Modal';
 import NoteForm from '../NoteForm/NoteForm';
 import {
   fetchNotes,
-  deleteNote,
   type FetchNotesResponse,
 } from '../../services/noteService';
 import css from './App.module.css';
@@ -25,8 +22,6 @@ export default function App() {
   const [debouncedSearch, setDebouncedSearch] = useState<string>('');
   const [page, setPage] = useState<number>(1);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
-
-  const queryClient = useQueryClient();
 
   const handleDebouncedSearch = useDebouncedCallback((value: string) => {
     setDebouncedSearch(value.trim());
@@ -47,13 +42,6 @@ export default function App() {
         search: debouncedSearch,
       }),
     placeholderData: keepPreviousData,
-  });
-
-  const { mutate: removeNote, isPending: isDeleting } = useMutation({
-    mutationFn: deleteNote,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notes'] });
-    },
   });
 
   const notes = data?.notes ?? [];
@@ -84,13 +72,7 @@ export default function App() {
       {isError && <p>Failed to load notes.</p>}
       {isLoading && <p>Loading notes...</p>}
 
-      {notes.length > 0 && (
-        <NoteList
-          notes={notes}
-          onDelete={(id) => removeNote(id)}
-          isDeleting={isDeleting}
-        />
-      )}
+      {notes.length > 0 && <NoteList notes={notes} />}
 
       {isModalOpen && (
         <Modal onClose={() => setIsModalOpen(false)}>
